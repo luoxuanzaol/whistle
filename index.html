@@ -1,0 +1,603 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%232563eb%22/><text x=%2250%22 y=%2268%22 text-anchor=%22middle%22 font-size=%2255%22>🎵</text></svg>">
+<meta name="apple-mobile-web-app-title" content="哨笛制谱">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>哨笛制谱工具</title>
+<style>
+:root{--bg:#f0f2f5;--surface:#fff;--border:#e5e7eb;--text:#1f2937;--text2:#6b7280;--text3:#9ca3af;--accent:#2563eb;--accent2:#1d4ed8;--green:#059669;--green2:#047857;--red:#ef4444;--btn-bg:#f3f4f6;--btn-hover:#e5e7eb;--whistle-body:#f0ebe0;--whistle-stroke:#c8bda0;--hole-on:#3b3b3b;--hole-off:#f9f7f3;--hole-stroke:#b0a590;--shadow:rgba(0,0,0,0.08)}
+.dark{--bg:#1a1a2e;--surface:#16213e;--border:#2a2a4a;--text:#e0e0e0;--text2:#9ca3af;--text3:#6b7280;--accent:#60a5fa;--accent2:#3b82f6;--green:#059669;--green2:#047857;--red:#ef4444;--btn-bg:#2a2a4a;--btn-hover:#3a3a5a;--whistle-body:#c8bda0;--whistle-stroke:#a09070;--hole-on:#1a1a2e;--hole-off:#e8e0d0;--hole-stroke:#8a7a60;--shadow:rgba(0,0,0,0.3)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:var(--text);background:var(--bg);height:100vh;overflow:hidden;user-select:none;transition:background 0.3s,color 0.3s}
+button{cursor:pointer;border:none;font-family:inherit;outline:none}
+input,textarea{font-family:inherit;outline:none}
+.header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);height:46px;z-index:10;position:relative}
+.header-title{font-size:1em;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px}
+.header-actions{display:flex;align-items:center;gap:4px}
+.icon-btn{font-size:1.2em;padding:4px 7px;border-radius:6px;background:none;color:var(--text2);transition:all 0.15s;cursor:pointer;border:none}
+.icon-btn:hover{background:var(--btn-hover);color:var(--text)}
+.settings-wrap{position:relative;z-index:300}
+.dropdown{position:absolute;right:0;top:calc(100% + 4px);background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 30px var(--shadow);padding:6px 0;min-width:200px;display:none}
+.dropdown.show{display:block}
+.dropdown-label{padding:6px 14px;font-size:0.7em;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px}
+.dropdown-item{display:block;width:100%;text-align:left;padding:9px 14px;background:none;font-size:0.9em;color:var(--text)}
+.dropdown-item:hover{background:var(--btn-bg)}
+.dropdown-item.active{color:var(--accent);font-weight:600}
+.home-screen{display:flex;flex-direction:column;align-items:center;height:calc(100vh - 46px);overflow-y:auto;padding:20px}
+.home-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:12px}
+.home-icon{font-size:4.5em;opacity:0.25}
+.home-text{font-size:0.95em;color:var(--text3)}
+.home-projects{width:100%;max-width:500px;margin-top:20px}
+.home-projects h3{font-size:0.8em;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px}
+.project-card{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin-bottom:8px;cursor:pointer;transition:all 0.15s}
+.project-card:hover{border-color:var(--accent);box-shadow:0 2px 8px var(--shadow)}
+.project-card .pc-title{font-weight:600;font-size:0.95em;color:var(--text)}
+.project-card .pc-meta{font-size:0.75em;color:var(--text3);margin-top:2px}
+.project-card .pc-del{color:var(--red);font-size:0.8em;padding:4px 8px;border-radius:4px;opacity:0;transition:opacity 0.15s}
+.project-card:hover .pc-del{opacity:1}
+.project-card .pc-del:hover{background:var(--red);color:#fff}
+.add-btn{position:fixed;bottom:28px;right:28px;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:1.5em;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(37,99,235,0.35);transition:all 0.2s;z-index:200}
+.add-btn:hover{transform:scale(1.08);box-shadow:0 6px 20px rgba(37,99,235,0.45)}
+.add-btn:active{transform:scale(0.95)}
+.editor-screen{display:none;flex-direction:column;height:calc(100vh - 46px)}
+.editor-screen.active{display:flex}
+.toolbar{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:var(--surface);border-bottom:1px solid var(--border);gap:6px;flex-shrink:0}
+.tool-btn{padding:5px 12px;border-radius:6px;font-size:0.82em;background:var(--btn-bg);color:var(--text);white-space:nowrap;transition:background 0.12s}
+.tool-btn:hover{background:var(--btn-hover)}
+.tool-btn.primary{background:var(--accent);color:#fff}
+.tool-btn.primary:hover{background:var(--accent2)}
+.tool-btn.play{background:var(--green);color:#fff}
+.tool-btn.play:hover{background:var(--green2)}
+.tool-btn.play.playing{background:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.7}}
+.tool-center{flex:1;text-align:center;min-width:0}
+.title-display{font-weight:600;font-size:0.9em;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 8px;border-radius:4px;color:var(--text)}
+.title-display:hover{background:var(--btn-bg)}
+.title-input{border:1px solid var(--accent);border-radius:4px;padding:2px 8px;font-size:0.9em;width:160px;text-align:center;background:var(--surface);color:var(--text)}
+.editor-body{flex:1;display:flex;flex-direction:column;gap:8px;padding:8px;overflow-y:auto;max-width:600px;margin:0 auto;width:100%}
+.notation-panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px}
+.panel-label{font-size:0.75em;color:var(--text2);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.note-pad{display:flex;gap:3px;flex-wrap:wrap;padding:2px 0 6px}
+.note-btn,.note-pad-btn{min-width:28px;height:30px;border-radius:6px;background:var(--btn-bg);font-size:0.95em;font-weight:600;color:var(--text);transition:all 0.1s;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.note-btn:hover,.note-pad-btn:hover{background:var(--accent);color:#fff}
+.note-btn.pitch,.note-pad-btn.pitch{font-size:1em}
+.note-btn.util,.note-pad-btn.util{font-size:0.7em;color:var(--text2);font-weight:500}
+.notation-area{width:100%;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:0.9em;resize:none;min-height:48px;background:var(--surface);color:var(--text)}
+.notation-area:focus{border-color:var(--accent)}
+.bpm-row{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:0.75em;color:var(--text2)}
+.bpm-input{width:50px;border:1px solid var(--border);border-radius:4px;padding:2px 4px;text-align:center;font-size:0.85em;background:var(--surface);color:var(--text)}
+.bpm-tap{padding:3px 8px;border-radius:4px;font-size:0.75em;background:var(--btn-bg);color:var(--text);cursor:pointer;border:none}
+.bpm-tap:hover{background:var(--accent);color:#fff}
+.bpm-tap.tapping{background:var(--accent);color:#fff}
+.hole-panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px;min-height:200px;position:relative;overflow-x:auto}
+.hole-scroll{display:flex;gap:8px;min-height:180px;align-items:end;padding:4px 2px}
+.note-cell{display:flex;flex-direction:column;align-items:center;gap:2px;flex-shrink:0;transition:all 0.2s;position:relative}
+.note-cell.playing{filter:drop-shadow(0 0 8px var(--accent))}
+.whistle-svg{display:block}
+.bar-cell{display:flex;align-items:center;justify-content:center;width:12px;color:var(--text3);font-size:1.1em;flex-shrink:0}
+.octave-up{color:var(--red);font-size:0.7em;font-weight:700}
+.empty-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:0.85em}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:8px 18px;border-radius:20px;font-size:0.8em;opacity:0;transition:opacity 0.3s;z-index:999;pointer-events:none}
+.toast.show{opacity:1}
+@media(max-width:480px){.tool-btn{font-size:0.7em;padding:4px 8px}.note-btn,.note-pad-btn{min-width:26px;height:26px;font-size:0.8em}.hole-scroll{gap:6px}.add-btn{width:46px;height:46px;font-size:1.2em;bottom:18px;right:18px}}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-title"><span class="icon">🎵</span>哨笛制谱工具</div>
+  <div class="header-actions">
+    <button class="icon-btn" id="darkBtn" title="暗色模式">🌙</button>
+    <div class="settings-wrap">
+      <button class="gear-btn" id="gearBtn" title="设置">⚙</button>
+      <div class="dropdown" id="dropdown">
+        <div class="dropdown-label">指法设置</div>
+        <button class="dropdown-item active" data-mode="全按作1">全按作1 (D调)</button>
+        <button class="dropdown-item" data-mode="全按作5">全按作5 (G调)</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- Home Screen -->
+<div class="home-screen" id="homeScreen">
+  <div class="home-empty">
+    <div class="home-icon">🎶</div>
+    <p class="home-text">点击右下角 ＋ 开始制谱</p>
+  </div>
+  <div class="home-projects" id="homeProjects"></div>
+</div>
+
+<!-- Add Button -->
+<button class="add-btn" id="addBtn">＋</button>
+
+<!-- Editor Screen -->
+<div class="editor-screen" id="editorScreen">
+  <div class="toolbar">
+    <button class="tool-btn" id="backBtn">← 返回</button>
+    <div class="tool-center"><span class="title-display" id="titleDisplay">未命名谱子</span></div>
+    <div class="tool-actions">
+      <button class="tool-btn primary" id="saveBtn">💾 保存</button>
+      <button class="tool-btn" id="loadBtn">📂 打开</button>
+      <button class="tool-btn play" id="playBtn">▶ 播放</button>
+    </div>
+  </div>
+
+  <div class="editor-body">
+    <div class="notation-panel">
+      <div class="panel-label">简谱输入</div>
+      <div class="note-pad">
+        <button class="note-pad-btn pitch" data-note="1">1</button>
+        <button class="note-pad-btn pitch" data-note="2">2</button>
+        <button class="note-pad-btn pitch" data-note="3">3</button>
+        <button class="note-pad-btn pitch" data-note="4">4</button>
+        <button class="note-pad-btn pitch" data-note="5">5</button>
+        <button class="note-pad-btn pitch" data-note="6">6</button>
+        <button class="note-pad-btn pitch" data-note="7">7</button>
+        <button class="note-pad-btn util" data-note="0">休</button>
+        <button class="note-pad-btn util" data-note="|">|</button>
+        <button class="note-pad-btn util" data-note=".">·</button>
+        <button class="note-pad-btn util" data-note="_">♪</button>
+        <button class="note-pad-btn util" data-note="-">–</button>
+        <button class="note-pad-btn util" data-note="'">高</button>
+        <button class="note-pad-btn util" data-note=",">低</button>
+        <button class="note-pad-btn util" data-note=" ">␣</button>
+      </div>
+      <textarea class="notation-area" id="notationInput" placeholder="输入简谱: 5 6 5 3 | 2 1 2. | 1 - - -" rows="3"></textarea>
+    </div>
+
+    <div class="control-row">
+      <label>速度</label>
+      <input type="number" id="bpmInput" value="80" min="30" max="240">
+      <label>BPM</label>
+    </div>
+
+    <div class="hole-panel" id="holePanel">
+      <div class="panel-label">洞洞谱预览</div>
+      <div class="hole-scroll" id="holeScroll"></div>
+      <div class="empty-hint" id="emptyHint">在上方输入简谱，这里实时显示哨笛指法</div>
+    </div>
+
+    <button class="export-btn" id="exportBtn">📷 导出为 PNG 图片</button>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept=".json">
+<div class="toast" id="toast"></div>
+
+<script>function stopPlayback() {
+  isPlaying = false;
+  $('playBtn').textContent = '▶ 播放';
+  $('playBtn').classList.remove('playing');
+  if (playTimer) { clearTimeout(playTimer); playTimer = null; }
+  document.querySelectorAll('.note-cell.playing').forEach(function(el){el.classList.remove('playing')});
+}
+;
+const FINGERING_5 = {
+  1:[1,1,1,0,0,0],2:[1,1,0,0,0,0],3:[1,0,0,0,0,0],4:[0,1,1,0,0,0],
+  5:[1,1,1,1,1,1],6:[1,1,1,1,1,0],7:[1,1,1,1,0,0]
+};
+
+function getHoles(pitch, octave, mode) {
+  if (pitch === 0) return [0,0,0,0,0,0];
+  const c = Math.max(1, Math.min(7, pitch));
+  return [...(mode === '全按作5' ? FINGERING_5 : FINGERING_1)[c]];
+}
+
+// ========== PARSER ==========
+function parseNotation(input) {
+  const notes = []; let i = 0;
+  while (i < input.length) {
+    if (' \n\t\r'.includes(input[i])) { i++; continue; }
+    if (input[i] === '|') { notes.push({pitch:-1,duration:0,isBar:true}); i++; continue; }
+    if (input[i] === '~') { i++; continue; }
+    const ch = input[i];
+    if (ch >= '0' && ch <= '7') {
+      const pitch = parseInt(ch, 10); i++;
+      let octave = 0, duration = 1.0, dotted = false;
+      while (i < input.length && (input[i] === "'" || input[i] === ',')) {
+        if (input[i] === "'") octave++; else octave--;
+        i++;
+      }
+      if (i < input.length && input[i] === '.') { dotted = true; i++; }
+      let uc = 0;
+      while (i < input.length && input[i] === '_') { uc++; i++; }
+      if (uc === 1) duration = 0.5; else if (uc >= 2) duration = 0.25;
+      if (dotted) duration *= 1.5;
+      while (i < input.length && input[i] === ' ') i++;
+      notes.push({pitch,octave,duration,dotted,isBar:false});
+    } else { i++; }
+  }
+  return notes;
+}
+
+// ========== AUDIO ==========
+const FREQS = {
+  '-1':{5:294,6:330,7:370,1:392,2:440,3:494,4:523},
+  '0':{5:587,6:659,7:740,1:784,2:880,3:988,4:1047},
+  '1':{5:1175,6:1319,7:1480,1:1568,2:1760,3:1976,4:2093}
+};
+let audioCtx = null, isPlaying = false;
+
+function play(notes, bpm) {
+  if (isPlaying) return;
+  isPlaying = true;
+  $('playBtn').textContent = '⏹ 停止';
+  $('playBtn').classList.add('playing');
+
+  if (!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  const ctx = audioCtx, beat = 60/bpm;
+  let t = ctx.currentTime + 0.05;
+
+  for (const n of notes) {
+    if (n.isBar || n.pitch === 0) { t += (n.duration||1)*beat; continue; }
+    const freq = (FREQS[String(Math.max(-1,Math.min(1,n.octave)))]||{})[n.pitch]||440;
+    const dur = (n.duration||1)*beat*0.85;
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type='sine'; osc.frequency.value=freq;
+    gain.gain.setValueAtTime(0,t);
+    gain.gain.linearRampToValueAtTime(0.22,t+0.012);
+    gain.gain.setValueAtTime(0.22,t+dur*0.7);
+    gain.gain.linearRampToValueAtTime(0,t+dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t); osc.stop(t+dur+0.01);
+    t += (n.duration||1)*beat;
+  }
+  setTimeout(()=>{isPlaying=false;},(t-ctx.currentTime)*1000+200);
+}
+
+// ========== STATE ==========
+const STORAGE_KEY = 'whistle-projects';
+let state = { title:'未命名谱子', fingering:'全按作1', bpm:80, notes:[] };
+let editing = false, titleEditing = false, currentProjectId = null;
+
+function loadProjects() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]'); }
+  catch { return []; }
+}
+function saveProjects(projects) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+}
+
+// ========== DOM ==========
+const $ = id => document.getElementById(id);
+const homeScreen = $('homeScreen'), editorScreen = $('editorScreen');
+const addBtn = $('addBtn'), backBtn = $('backBtn'), gearBtn = $('gearBtn');
+const dropdown = $('dropdown'), notationInput = $('notationInput');
+const holeScroll = $('holeScroll'), emptyHint = $('emptyHint');
+const titleDisplay = $('titleDisplay'), saveBtn = $('saveBtn');
+const loadBtn = $('loadBtn'), playBtn = $('playBtn'), exportBtn = $('exportBtn');
+const fileInput = $('fileInput'), bpmInput = $('bpmInput'), toast = $('toast');
+const homeProjects = $('homeProjects');
+
+// ========== HOME PROJECT LIST ==========
+function renderHomeProjects() {
+  const projects = loadProjects();
+  if (projects.length === 0) { homeProjects.innerHTML = ''; return; }
+  homeProjects.innerHTML = '<h3>最近谱子</h3>';
+  projects.sort((a,b) => b.updatedAt.localeCompare(a.updatedAt));
+  for (const p of projects) {
+    const card = document.createElement('div');
+    card.className = 'project-card';
+    card.innerHTML = `
+      <div>
+        <div class="pc-title">${esc(p.title)}</div>
+        <div class="pc-meta">${p.fingering} · ${p.noteCount||0}音 · ${fmtDate(p.updatedAt)}</div>
+      </div>
+      <button class="pc-del" data-id="${p.id}">✕</button>
+    `;
+    card.querySelector('.pc-title').parentElement.addEventListener('click', () => openProject(p.id));
+    card.querySelector('.pc-del').addEventListener('click', (e) => {
+      e.stopPropagation();
+      deleteProject(p.id);
+    });
+    homeProjects.appendChild(card);
+  }
+}
+
+function esc(s) { const d=document.createElement('div');d.textContent=s;return d.innerHTML; }
+function fmtDate(d) { return new Date(d).toLocaleDateString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
+
+function openProject(id) {
+  const projects = loadProjects();
+  const p = projects.find(x => x.id === id);
+  if (!p) return;
+  state.title = p.title; state.fingering = p.fingering; state.bpm = p.bpm;
+  currentProjectId = id;
+  startEditing(p.notationText || '');
+  document.querySelectorAll('.dropdown-item').forEach(el => el.classList.toggle('active', el.dataset.mode === state.fingering));
+}
+
+function deleteProject(id) {
+  if (!confirm('删除这个谱子？')) return;
+  const projects = loadProjects().filter(x => x.id !== id);
+  saveProjects(projects);
+  renderHomeProjects();
+  showToast('已删除');
+}
+
+// ========== RENDER HOLE CHART ==========
+function renderHoleChart() {
+  var scroll = $('holeScroll'), hint = $('emptyHint');
+  scroll.innerHTML = '';
+  if (state.notes.length === 0) { hint.style.display = 'flex'; return; }
+  hint.style.display = 'none';
+  state.notes.forEach((n, idx) => {
+    if (n.isBar) {
+      var bar = document.createElement('div'); bar.className = 'bar-cell';
+      bar.textContent = '│'; bar.dataset.idx = idx;
+      scroll.appendChild(bar); return;
+    }
+    var cell = document.createElement('div'); cell.className = 'note-cell';
+    cell.dataset.idx = idx;
+    var holes = n.pitch === 0 ? [0,0,0,0,0,0] : getHoles(n.pitch, n.octave, state.fingering);
+    // Render SVG whistle
+    var W = 28, H = 150, bw = 16, bh = 110, bx = (W-bw)/2, by = 20;
+    var svg = '<svg class="whistle-svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">';
+    svg += '<defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e0d4b8"/><stop offset="30%" stop-color="#f2ead8"/><stop offset="70%" stop-color="#f2ead8"/><stop offset="100%" stop-color="#d4c8a8"/></linearGradient></defs>';
+    svg += '<rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+bh+'" rx="8" fill="url(#wg)" stroke="#b8a080" stroke-width="1"/>';
+    svg += '<rect x="'+bx+'" y="'+(by-7)+'" width="'+bw+'" height="9" rx="8" fill="#c8b088" stroke="#b8a080" stroke-width="0.8"/>';
+    svg += '<line x1="'+(bx+2)+'" y1="'+(by-4)+'" x2="'+(bx+bw-2)+'" y2="'+(by-4)+'" stroke="#a08868" stroke-width="0.5"/>';
+    for (var i = 0; i < 6; i++) {
+      var cy = by + 14 + i * 13;
+      svg += '<circle cx="'+(bx+bw/2)+'" cy="'+cy+'" r="4.5" fill="'+(holes[i]?'#2a2a2a':'#faf8f2')+'" stroke="#a09070" stroke-width="1"/>';
+    }
+    svg += '<text x="'+(W/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="8" fill="var(--text2)">'+n.pitch+'</text>';
+    if (n.octave !== 0) svg += '<text x="'+(W/2)+'" y="10" text-anchor="middle" font-size="9" fill="var(--red)">'+(n.octave>0?'↑':'↓')+'</text>';
+    svg += '</svg>';
+    cell.innerHTML = svg;
+    if (n.isTie) { var tie=document.createElement('div');tie.style.cssText='font-size:0.6em;color:var(--text3)';tie.textContent='⌣';cell.appendChild(tie); }
+    scroll.appendChild(cell);
+  });
+}
+
+// ========== BPM TAP TEMPO ==========
+var tapTimes = [];
+function tapBPM() {
+  var now = Date.now();
+  tapTimes.push(now);
+  if (tapTimes.length > 8) tapTimes.shift();
+  var btn = $('bpmTap');
+  btn.classList.add('tapping');
+  setTimeout(function(){ btn.classList.remove('tapping'); }, 150);
+  if (tapTimes.length >= 2) {
+    var intervals = [];
+    for (var ti = 1; ti < tapTimes.length; ti++) intervals.push(tapTimes[ti] - tapTimes[ti-1]);
+    var avg = intervals.reduce(function(a,b){return a+b},0) / intervals.length;
+    var bpm = Math.round(60000 / avg);
+    $('bpmInput').value = bpm;
+    state.bpm = bpm;
+    showToast('BPM: ' + bpm);
+  }
+  if (tapTimes.length >= 2 && (now - tapTimes[0]) > 3000) tapTimes = [now];
+}
+
+function updateNotes() {
+  state.notes = parseNotation(notationInput.value);
+  state.bpm = parseInt(bpmInput.value) || 80;
+  renderHoleChart();
+}
+
+// ========== TOAST ==========
+let toastTimer;
+function showToast(msg) {
+  clearTimeout(toastTimer);
+  toast.textContent = msg; toast.classList.add('show');
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+// ========== START EDITING ==========
+function startEditing(notationText) {
+  editing = true;
+  homeScreen.style.display = 'none';
+  editorScreen.classList.add('active');
+  addBtn.style.display = 'none';
+  titleDisplay.textContent = state.title;
+  notationInput.value = notationText || '';
+  bpmInput.value = state.bpm;
+  updateNotes();
+
+  // Reset fingering dropdown on new project
+  if (!notationText) {
+    document.querySelectorAll('.dropdown-item').forEach(el => el.classList.toggle('active', el.dataset.mode === state.fingering));
+  }
+}
+
+function stopEditing() {
+  editing = false;
+  editorScreen.classList.remove('active');
+  homeScreen.style.display = '';
+  addBtn.style.display = '';
+  if (isPlaying) { audioCtx?.close();audioCtx=null;isPlaying=false; }
+  currentProjectId = null;
+  stopPlayback(); renderHomeProjects();
+}
+
+// ========== SAVE ==========
+function saveProject() {
+  const projects = loadProjects();
+  const data = {
+    id: currentProjectId || Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    title: state.title,
+    fingering: state.fingering,
+    bpm: state.bpm,
+    noteCount: state.notes.filter(n => !n.isBar).length,
+    notationText: notationInput.value,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  currentProjectId = data.id;
+
+  const idx = projects.findIndex(p => p.id === data.id);
+  if (idx >= 0) projects[idx] = data; else projects.push(data);
+  saveProjects(projects);
+  showToast('已保存：' + state.title);
+}
+function loadProject() { fileInput.click(); }
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      state.title = data.title || '未命名谱子';
+      state.fingering = data.fingering || '全按作1';
+      state.bpm = data.bpm || 80;
+      currentProjectId = data.id || null;
+      titleDisplay.textContent = state.title;
+      bpmInput.value = state.bpm;
+      document.querySelectorAll('.dropdown-item').forEach(el => el.classList.toggle('active', el.dataset.mode === state.fingering));
+      notationInput.value = data.notationText || '';
+      updateNotes();
+      showToast('已打开：' + state.title);
+    } catch { showToast('文件格式错误'); }
+  };
+  reader.readAsText(file);
+  fileInput.value = '';
+});
+
+// ========== EXPORT PNG ==========
+async function exportPNG() {
+  const panel = $('holePanel');
+  if (state.notes.length === 0) { showToast('暂无洞洞谱可导出'); return; }
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const scale = 2;
+  const noteW = 40, noteH = 170, barW = 16;
+  let totalW = 0;
+  for (const n of state.notes) totalW += n.isBar ? barW : noteW;
+  totalW = Math.max(totalW, 200);
+  canvas.width = totalW * scale; canvas.height = (noteH + 60) * scale;
+  ctx.scale(scale, scale);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Title
+  ctx.fillStyle = '#6b7280'; ctx.font = '11px -apple-system,sans-serif';
+  ctx.fillText(state.fingering + ' · BPM ' + state.bpm, 10, 14);
+  ctx.fillStyle = '#1f2937'; ctx.font = 'bold 13px -apple-system,sans-serif';
+  ctx.fillText(state.title, 10, 30);
+
+  let x = 10, y = 46;
+  for (const n of state.notes) {
+    if (n.isBar) {
+      ctx.fillStyle = '#d1d5db'; ctx.font = '16px serif';
+      ctx.fillText('│', x + 4, y + noteH/2 + 4);
+      x += barW; continue;
+    }
+    const holes = getHoles(n.pitch, n.octave, state.fingering);
+    // pitch label
+    ctx.fillStyle = '#6b7280'; ctx.font = '10px -apple-system,sans-serif';
+    ctx.fillText(String(n.pitch), x + noteW/2 - 3, y);
+    // whistle body
+    ctx.fillStyle = '#f0ebe0'; ctx.strokeStyle = '#c8bda0'; ctx.lineWidth = 1;
+    const bx = x + 4, by = y + 14, bw = 18, bh = 110;
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 9); ctx.fill(); ctx.stroke();
+    // mouthpiece
+    ctx.fillStyle = '#c8bda0'; ctx.beginPath(); ctx.roundRect(bx, by-6, bw, 10, [9,9,0,0]); ctx.fill();
+    // holes
+    for (let i = 0; i < 6; i++) {
+      const hy = by + 14 + i * 13;
+      ctx.fillStyle = holes[i] ? '#3b3b3b' : '#f9f7f3';
+      ctx.strokeStyle = '#b0a590'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(bx + bw/2, hy, 5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    }
+    // octave
+    const ol = n.octave < 0 ? '↓' : n.octave > 0 ? '↑' : '';
+    if (ol) { ctx.fillStyle = '#ef4444'; ctx.font = 'bold 9px -apple-system,sans-serif'; ctx.fillText(ol, x + noteW/2 - 3, y + 128); }
+    x += noteW;
+  }
+
+  const link = document.createElement('a');
+  link.download = (state.title||'洞洞谱') + '.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+  showToast('已导出 PNG');
+}
+
+// ========== EVENTS ==========
+addBtn.addEventListener('click', () => { state = { title:'未命名谱子', fingering: state.fingering, bpm:80, notes:[] }; currentProjectId = null; startEditing(''); });
+backBtn.addEventListener('click', stopEditing);
+gearBtn.addEventListener('click', (e) => { e.stopPropagation(); dropdown.classList.toggle('show'); });
+document.addEventListener('click', () => dropdown.classList.remove('show'));
+
+dropdown.addEventListener('click', (e) => {
+  const item = e.target.closest('.dropdown-item');
+  if (!item) return;
+  state.fingering = item.dataset.mode;
+  document.querySelectorAll('.dropdown-item').forEach(el => el.classList.toggle('active', el.dataset.mode === state.fingering));
+  dropdown.classList.remove('show');
+  if (editing) renderHoleChart();
+  e.stopPropagation();
+});
+
+$('notationInput').addEventListener('input', updateNotes);
+$('bpmInput').addEventListener('input', updateNotes);
+
+titleDisplay.addEventListener('dblclick', () => {
+  if (titleEditing) return; titleEditing = true;
+  const input = document.createElement('input');
+  input.className = 'title-input'; input.value = state.title;
+  titleDisplay.replaceWith(input); input.focus(); input.select();
+  function done() { state.title = input.value.trim() || '未命名谱子'; titleDisplay.textContent = state.title; input.replaceWith(titleDisplay); titleEditing = false; }
+  input.addEventListener('blur', done);
+  input.addEventListener('keydown', e => { if (e.key==='Enter') done(); });
+});
+
+saveBtn.addEventListener('click', saveProject);
+loadBtn.addEventListener('click', loadProject);
+playBtn.addEventListener('click', function() {
+  if (state.notes.length === 0) { showToast('请先输入简谱'); return; }
+  if (isPlaying) { stopPlayback(); return; }
+  play(state.notes, state.bpm);
+});
+exportBtn.addEventListener('click', exportPNG);
+
+document.querySelectorAll('.note-pad-btn').forEach(btn => {
+  btn.addEventListener('click', () => { notationInput.value += btn.dataset.note; notationInput.focus(); updateNotes(); });
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey||e.metaKey) {
+    if (e.key === 's') { e.preventDefault(); if (editing) saveProject(); }
+    if (e.key === 'o') { e.preventDefault(); loadProject(); }
+  }
+});
+
+// ========== INIT ==========
+renderHomeProjects();
+
+// ========== DARK MODE ==========
+let darkMode = false;
+try { darkMode = localStorage.getItem('whistle_dark') === '1'; } catch {}
+if (darkMode) document.body.classList.add('dark');
+$('darkBtn').textContent = darkMode ? '☀️' : '🌙';
+$('darkBtn').addEventListener('click', () => {
+  darkMode = !darkMode;
+  document.body.classList.toggle('dark', darkMode);
+  $('darkBtn').textContent = darkMode ? '☀️' : '🌙';
+  try { localStorage.setItem('whistle_dark', darkMode ? '1' : '0'); } catch {}
+});
+
+$('bpmTap').addEventListener('click', tapBPM);
+
+
+// ========== SERVICE WORKER (PWA) ==========
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+
+console.log('🎵 哨笛制谱工具已就绪');
+</script>
+</body>
+</html>
